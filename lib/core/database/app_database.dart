@@ -28,17 +28,90 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await _createFtsSearchStructures();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await _createFtsSearchStructures();
+        await _rebuildFtsIndex();
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON;');
     },
   );
+
+  Future<void> _createFtsSearchStructures() async {
+    await customStatement('''
+      CREATE VIRTUAL TABLE IF NOT EXISTS fts_search USING fts5(
+        entity_id UNINDEXED,
+        entity_type UNINDEXED,
+        title,
+        body,
+        tokenize = 'unicode61 remove_diacritics 2'
+      );
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS tasks_fts_ai AFTER INSERT ON tasks BEGIN
+        INSERT INTO fts_search(entity_id, entity_type, title, body)
+        VALUES (new.id, 'task', new.title, COALESCE(new.description, ''));
+      END;
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS tasks_fts_au AFTER UPDATE OF title, description ON tasks BEGIN
+        DELETE FROM fts_search WHERE entity_id = old.id AND entity_type = 'task';
+        INSERT INTO fts_search(entity_id, entity_type, title, body)
+        VALUES (new.id, 'task', new.title, COALESCE(new.description, ''));
+      END;
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS tasks_fts_ad AFTER DELETE ON tasks BEGIN
+        DELETE FROM fts_search WHERE entity_id = old.id AND entity_type = 'task';
+      END;
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS notes_fts_ai AFTER INSERT ON notes BEGIN
+        INSERT INTO fts_search(entity_id, entity_type, title, body)
+        VALUES (new.id, 'note', new.title, COALESCE(new.plain_text, ''));
+      END;
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS notes_fts_au AFTER UPDATE OF title, plain_text ON notes BEGIN
+        DELETE FROM fts_search WHERE entity_id = old.id AND entity_type = 'note';
+        INSERT INTO fts_search(entity_id, entity_type, title, body)
+        VALUES (new.id, 'note', new.title, COALESCE(new.plain_text, ''));
+      END;
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS notes_fts_ad AFTER DELETE ON notes BEGIN
+        DELETE FROM fts_search WHERE entity_id = old.id AND entity_type = 'note';
+      END;
+    ''');
+  }
+
+  Future<void> _rebuildFtsIndex() async {
+    await customStatement('DELETE FROM fts_search;');
+    await customStatement('''
+      INSERT INTO fts_search(entity_id, entity_type, title, body)
+      SELECT id, 'task', title, COALESCE(description, '') FROM tasks;
+    ''');
+    await customStatement('''
+      INSERT INTO fts_search(entity_id, entity_type, title, body)
+      SELECT id, 'note', title, COALESCE(plain_text, '') FROM notes;
+    ''');
+  }
 
   /// يتحقق وقت التشغيل من اسم وإصدار محرك التشفير النشط
   Future<String?> getCipherVersion() async {

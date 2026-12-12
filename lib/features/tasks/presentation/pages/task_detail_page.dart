@@ -9,6 +9,7 @@ import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_event.dart
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_state.dart';
 import 'package:vault_task_app/features/tasks/presentation/widgets/add_task_sheet.dart';
 import 'package:vault_task_app/features/tasks/presentation/widgets/focus_timer_sheet.dart';
+import 'package:vault_task_app/features/vault/presentation/widgets/encrypted_attachments_section.dart';
 
 class TaskDetailPage extends StatefulWidget {
   final String taskId;
@@ -574,6 +575,10 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                   ),
                 ),
               ),
+              const SizedBox(height: 12),
+
+              // 5. المرفقات المشفرة للمهمة (AES-256-GCM)
+              EncryptedAttachmentsSection(taskId: task.id),
             ],
           ),
         );
