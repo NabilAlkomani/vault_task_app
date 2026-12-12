@@ -1,9 +1,10 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'package:vault_task_app/core/database/app_database.dart';
+import 'package:vault_task_app/core/notifications/notification_service.dart';
 import 'package:vault_task_app/core/security/encryption_key_service.dart';
-import 'package:vault_task_app/features/vault/presentation/bloc/attachments_cubit.dart';
 import 'package:vault_task_app/core/security/file_encryption_service.dart';
 import 'package:vault_task_app/features/projects/data/datasources/project_local_datasource.dart';
 import 'package:vault_task_app/features/projects/data/repositories/project_repository_impl.dart';
@@ -12,6 +13,8 @@ import 'package:vault_task_app/features/projects/domain/usecases/create_project.
 import 'package:vault_task_app/features/projects/domain/usecases/delete_project.dart';
 import 'package:vault_task_app/features/projects/domain/usecases/watch_projects.dart';
 import 'package:vault_task_app/features/projects/presentation/bloc/projects_bloc.dart';
+import 'package:vault_task_app/features/settings/presentation/bloc/notifications_cubit.dart';
+import 'package:vault_task_app/features/settings/presentation/bloc/theme_cubit.dart';
 import 'package:vault_task_app/features/tasks/data/datasources/task_local_datasource.dart';
 import 'package:vault_task_app/features/tasks/data/repositories/task_repository_impl.dart';
 import 'package:vault_task_app/features/tasks/domain/repositories/task_repository.dart';
@@ -29,13 +32,17 @@ import 'package:vault_task_app/features/vault/domain/repositories/vault_reposito
 import 'package:vault_task_app/features/vault/domain/usecases/attachment_usecases.dart';
 import 'package:vault_task_app/features/vault/domain/usecases/note_usecases.dart';
 import 'package:vault_task_app/features/vault/domain/usecases/search_vault.dart';
+import 'package:vault_task_app/features/vault/presentation/bloc/attachments_cubit.dart';
 import 'package:vault_task_app/features/vault/presentation/bloc/search_cubit.dart';
 import 'package:vault_task_app/features/vault/presentation/bloc/vault_bloc.dart';
 
 final sl = GetIt.instance;
 
 Future<void> initDependencies() async {
-  // 1. Security & Utilities
+  // 1. Storage, Preferences & Utilities (يجب أن يكون SharedPreferences أولاً)
+  final prefs = await SharedPreferences.getInstance();
+  sl.registerSingleton<SharedPreferences>(prefs);
+
   sl.registerLazySingleton<FlutterSecureStorage>(
     () => const FlutterSecureStorage(aOptions: AndroidOptions()),
   );
@@ -44,7 +51,15 @@ Future<void> initDependencies() async {
   );
   sl.registerLazySingleton<Uuid>(() => const Uuid());
 
-  // 2. Encrypted Local Database & Encrypted File Storage
+  // 2. Settings & Notifications
+  sl.registerLazySingleton<ThemeCubit>(() => ThemeCubit(sl()));
+
+  final notificationService = NotificationService(sl());
+  await notificationService.init();
+  sl.registerSingleton<NotificationService>(notificationService);
+  sl.registerLazySingleton<NotificationsCubit>(() => NotificationsCubit(sl()));
+
+  // 3. Encrypted Local Database & Encrypted File Storage
   final keyService = sl<EncryptionKeyService>();
   final dbKey = await keyService.getOrCreateDatabaseKey();
   final fileKeyBytes = await keyService.getOrCreateFileKeyBytes();
@@ -56,7 +71,7 @@ Future<void> initDependencies() async {
     FileEncryptionService(fileKeyBytes),
   );
 
-  // 3. Feature: Tasks
+  // 4. Feature: Tasks
   sl.registerLazySingleton<TaskLocalDataSource>(
     () => TaskLocalDataSourceImpl(sl()),
   );
@@ -81,10 +96,11 @@ Future<void> initDependencies() async {
       addDependency: sl(),
       removeDependency: sl(),
       logFocusSession: sl(),
+      notificationService: sl(),
     ),
   );
 
-  // 4. Feature: Projects
+  // 5. Feature: Projects
   sl.registerLazySingleton<ProjectLocalDataSource>(
     () => ProjectLocalDataSourceImpl(sl()),
   );
@@ -102,7 +118,7 @@ Future<void> initDependencies() async {
     ),
   );
 
-  // 5. Feature: Vault (Notes, Encrypted Attachments, FTS5 Search)
+  // 6. Feature: Vault (Notes, Attachments, Search)
   sl.registerLazySingleton<VaultLocalDataSource>(
     () => VaultLocalDataSourceImpl(sl()),
   );

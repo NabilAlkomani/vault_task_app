@@ -37,6 +37,7 @@ class TaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final priorityColor = _priorityColor(task.priority);
     final isDone = task.isCompleted;
 
@@ -49,13 +50,10 @@ class TaskCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         alignment: Alignment.centerLeft,
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.error.withValues(alpha: 0.2),
+          color: colorScheme.error.withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: Icon(
-          Icons.delete_outline_rounded,
-          color: Theme.of(context).colorScheme.error,
-        ),
+        child: Icon(Icons.delete_outline_rounded, color: colorScheme.error),
       ),
       child: Card(
         margin: const EdgeInsets.only(bottom: 10),
@@ -78,7 +76,7 @@ class TaskCard extends StatelessWidget {
                         Checkbox(
                           value: isDone,
                           shape: const CircleBorder(),
-                          activeColor: Theme.of(context).colorScheme.secondary,
+                          activeColor: colorScheme.secondary,
                           onChanged: (val) => onToggle(val ?? false),
                         ),
                         const SizedBox(width: 4),
@@ -95,8 +93,8 @@ class TaskCard extends StatelessWidget {
                                       ? TextDecoration.lineThrough
                                       : null,
                                   color: isDone
-                                      ? const Color(0xFF64748B)
-                                      : const Color(0xFFF1F5F9),
+                                      ? colorScheme.onSurfaceVariant
+                                      : colorScheme.onSurface,
                                 ),
                               ),
                               if (task.description != null) ...[
@@ -105,9 +103,9 @@ class TaskCard extends StatelessWidget {
                                   task.description!,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
-                                    color: Color(0xFF94A3B8),
+                                    color: colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               ],
@@ -132,10 +130,7 @@ class TaskCard extends StatelessWidget {
                                       icon: Icons.folder_rounded,
                                       label: projectName!,
                                       color:
-                                          projectColor ??
-                                          Theme.of(context)
-                                              .colorScheme
-                                              .secondary,
+                                          projectColor ?? colorScheme.secondary,
                                     ),
                                   if (task.dueDate != null)
                                     _MetaChip(
@@ -143,9 +138,7 @@ class TaskCard extends StatelessWidget {
                                       label: DateTimeFormatter.formatDueDate(
                                         task.dueDate!,
                                       ),
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .primary,
+                                      color: colorScheme.primary,
                                     ),
                                   if (task.estimatedMinutes != null ||
                                       task.actualMinutes > 0)
@@ -160,7 +153,7 @@ class TaskCard extends StatelessWidget {
                                     _MetaChip(
                                       icon: Icons.checklist_rounded,
                                       label: '$subtasksDone/$subtasksTotal',
-                                      color: const Color(0xFF94A3B8),
+                                      color: colorScheme.onSurfaceVariant,
                                     ),
                                 ],
                               ),

@@ -27,11 +27,12 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
 
   late final TextEditingController _titleController;
   late final QuillController _quillController;
+  final FocusNode _editorFocusNode = FocusNode();
 
   NoteEntity? _currentNote;
   String? _selectedProjectId;
   bool _isPinned = false;
-  bool _showToolbar = true;
+  bool _showToolbar = false;
   bool _isSaving = false;
   bool _isDirty = false;
   Timer? _autoSaveTimer;
@@ -135,9 +136,8 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
           _isDirty = false;
         });
         if (!silent) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تم حفظ المقالة في الخزنة المشفرة')),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('تم حفظ المقالة')));
         }
         return saved.id;
       },
@@ -172,12 +172,14 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
     _quillController.removeListener(_onContentChanged);
     _titleController.dispose();
     _quillController.dispose();
+    _editorFocusNode.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final projects = context.watch<ProjectsBloc>().state.projects;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return PopScope(
       canPop: true,
@@ -191,18 +193,15 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
           title: Text(_currentNote == null ? 'مقالة جديدة' : 'تحرير المقالة'),
           actions: [
             IconButton(
-              tooltip: _showToolbar
-                  ? 'إخفاء شريط التنسيق'
-                  : 'إظهار شريط التنسيق',
+              tooltip: _showToolbar ? 'إخفاء التنسيق' : 'أدوات التنسيق',
               onPressed: () => setState(() => _showToolbar = !_showToolbar),
               icon: Icon(
-                _showToolbar
-                    ? Icons.format_shapes_rounded
-                    : Icons.text_format_rounded,
+                Icons.text_format_rounded,
+                color: _showToolbar ? colorScheme.secondary : null,
               ),
             ),
             IconButton(
-              tooltip: 'المرفقات المشفرة',
+              tooltip: 'المرفقات',
               onPressed: _openAttachmentsSheet,
               icon: const Icon(Icons.attach_file_rounded),
             ),
@@ -214,9 +213,7 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
               },
               icon: Icon(
                 _isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                color: _isPinned
-                    ? Theme.of(context).colorScheme.secondary
-                    : null,
+                color: _isPinned ? colorScheme.secondary : null,
               ),
             ),
             if (_currentNote != null)
@@ -228,11 +225,11 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                 },
                 icon: Icon(
                   Icons.delete_outline_rounded,
-                  color: Theme.of(context).colorScheme.error,
+                  color: colorScheme.error,
                 ),
               ),
             IconButton(
-              tooltip: 'حفظ الآن',
+              tooltip: 'حفظ',
               onPressed: _isSaving ? null : () => _saveNote(silent: false),
               icon: _isSaving
                   ? const SizedBox(
@@ -247,20 +244,22 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
         body: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: TextField(
                 controller: _titleController,
+                textInputAction: TextInputAction.next,
+                onSubmitted: (_) => _editorFocusNode.requestFocus(),
                 style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: 21,
                   fontWeight: FontWeight.w700,
                 ),
                 decoration: const InputDecoration(
-                  hintText: 'عنوان المقالة أو الملاحظة...',
+                  hintText: 'عنوان المقالة...',
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
                   filled: false,
-                  contentPadding: EdgeInsets.symmetric(vertical: 4),
+                  contentPadding: EdgeInsets.symmetric(vertical: 6),
                 ),
               ),
             ),
@@ -304,32 +303,61 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
                   ],
                 ),
               ),
+            const Divider(height: 12),
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: () => _editorFocusNode.requestFocus(),
+                child: Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: QuillEditor.basic(
+                    controller: _quillController,
+                    focusNode: _editorFocusNode,
+                    config: const QuillEditorConfig(
+                      placeholder: 'اكتب محتوى المقالة أو الملاحظة هنا...',
+                    ),
+                  ),
+                ),
+              ),
+            ),
             if (_showToolbar)
               Container(
-                margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.outline,
+                  color: colorScheme.surface,
+                  border: Border(
+                    top: BorderSide(color: colorScheme.outlineVariant),
                   ),
                 ),
                 child: QuillSimpleToolbar(
                   controller: _quillController,
-                  config: const QuillSimpleToolbarConfig(),
+                  config: const QuillSimpleToolbarConfig(
+                    multiRowsDisplay: false,
+                    showDividers: false,
+                    showFontFamily: false,
+                    showFontSize: false,
+                    showSmallButton: false,
+                    showStrikeThrough: false,
+                    showInlineCode: false,
+                    showColorButton: false,
+                    showBackgroundColorButton: false,
+                    showClearFormat: false,
+                    showAlignmentButtons: false,
+                    showCodeBlock: false,
+                    showIndent: false,
+                    showLink: false,
+                  ),
                 ),
               ),
-            const Divider(height: 1),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: QuillEditor.basic(
-                  controller: _quillController,
-                  config: const QuillEditorConfig(),
-                ),
-              ),
-            ),
           ],
         ),
       ),

@@ -14,6 +14,8 @@ class VaultPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final projectsById = context.watch<ProjectsBloc>().state.projectsById;
+    final colorScheme = Theme.of(context).colorScheme;
+    final mutedColor = colorScheme.onSurfaceVariant;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -48,19 +50,18 @@ class VaultPage extends StatelessWidget {
                   Icon(
                     Icons.article_outlined,
                     size: 52,
-                    color: Theme.of(context).colorScheme.primary
-                        .withValues(alpha: 0.6),
+                    color: colorScheme.primary.withValues(alpha: 0.6),
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'خزنة المقالات فارغة',
+                    'لا توجد مقالات بعد',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'اكتب مقالاتك وملاحظاتك وأرفق صورك وملفاتك بتشفير كامل محلياً',
+                  Text(
+                    'اكتب مقالاتك وملاحظاتك وأرفق ملفاتك في مكان واحد',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                    style: TextStyle(fontSize: 13, color: mutedColor),
                   ),
                 ],
               ),
@@ -122,8 +123,8 @@ class VaultPage extends StatelessWidget {
                                     : Icons.push_pin_outlined,
                                 size: 18,
                                 color: note.isPinned
-                                    ? Theme.of(context).colorScheme.secondary
-                                    : const Color(0xFF64748B),
+                                    ? colorScheme.secondary
+                                    : mutedColor,
                               ),
                             ),
                           ],
@@ -134,9 +135,9 @@ class VaultPage extends StatelessWidget {
                             note.plainText,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF94A3B8),
+                              color: mutedColor,
                               height: 1.4,
                             ),
                           ),
@@ -171,10 +172,7 @@ class VaultPage extends StatelessWidget {
                             ],
                             Text(
                               DateTimeFormatter.formatDueDate(note.updatedAt),
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF64748B),
-                              ),
+                              style: TextStyle(fontSize: 11, color: mutedColor),
                             ),
                           ],
                         ),
