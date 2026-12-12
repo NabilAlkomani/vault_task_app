@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:vault_task_app/core/utils/date_time_formatter.dart';
 import 'package:vault_task_app/features/tasks/domain/entities/task_entity.dart';
 
 class TaskCard extends StatelessWidget {
   final TaskEntity task;
   final String? projectName;
   final Color? projectColor;
+  final int subtasksDone;
+  final int subtasksTotal;
+  final bool isBlocked;
+  final VoidCallback? onTap;
   final ValueChanged<bool> onToggle;
   final VoidCallback onDelete;
 
@@ -13,6 +18,10 @@ class TaskCard extends StatelessWidget {
     required this.task,
     this.projectName,
     this.projectColor,
+    this.subtasksDone = 0,
+    this.subtasksTotal = 0,
+    this.isBlocked = false,
+    this.onTap,
     required this.onToggle,
     required this.onDelete,
   });
@@ -24,18 +33,6 @@ class TaskCard extends StatelessWidget {
       TaskPriority.high => const Color(0xFFF59E0B),
       TaskPriority.urgent => const Color(0xFFEF4444),
     };
-  }
-
-  String _formatDate(DateTime date) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final target = DateTime(date.year, date.month, date.day);
-    final diff = target.difference(today).inDays;
-
-    if (diff == 0) return 'اليوم';
-    if (diff == 1) return 'غداً';
-    if (diff == -1) return 'أمس';
-    return '${date.year}/${date.month}/${date.day}';
   }
 
   @override
@@ -63,91 +60,119 @@ class TaskCard extends StatelessWidget {
       child: Card(
         margin: const EdgeInsets.only(bottom: 10),
         clipBehavior: Clip.antiAlias,
-        child: IntrinsicHeight(
-          child: Row(
-            children: [
-              Container(width: 4, color: priorityColor),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Checkbox(
-                        value: isDone,
-                        shape: const CircleBorder(),
-                        activeColor: Theme.of(context).colorScheme.secondary,
-                        onChanged: (val) => onToggle(val ?? false),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              task.title,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                decoration: isDone
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                                color: isDone
-                                    ? const Color(0xFF64748B)
-                                    : const Color(0xFFF1F5F9),
-                              ),
-                            ),
-                            if (task.description != null) ...[
-                              const SizedBox(height: 4),
+        child: InkWell(
+          onTap: onTap,
+          child: IntrinsicHeight(
+            child: Row(
+              children: [
+                Container(width: 4, color: priorityColor),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Checkbox(
+                          value: isDone,
+                          shape: const CircleBorder(),
+                          activeColor: Theme.of(context).colorScheme.secondary,
+                          onChanged: (val) => onToggle(val ?? false),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                               Text(
-                                task.description!,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: Color(0xFF94A3B8),
+                                task.title,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  decoration: isDone
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                  color: isDone
+                                      ? const Color(0xFF64748B)
+                                      : const Color(0xFFF1F5F9),
                                 ),
+                              ),
+                              if (task.description != null) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  task.description!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF94A3B8),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  _MetaChip(
+                                    icon: Icons.flag_rounded,
+                                    label: task.priority.label,
+                                    color: priorityColor,
+                                  ),
+                                  if (isBlocked && !isDone)
+                                    const _MetaChip(
+                                      icon: Icons.lock_clock_rounded,
+                                      label: 'معلّقة باعتمادية',
+                                      color: Color(0xFFEF4444),
+                                    ),
+                                  if (projectName != null)
+                                    _MetaChip(
+                                      icon: Icons.folder_rounded,
+                                      label: projectName!,
+                                      color:
+                                          projectColor ??
+                                          Theme.of(context)
+                                              .colorScheme
+                                              .secondary,
+                                    ),
+                                  if (task.dueDate != null)
+                                    _MetaChip(
+                                      icon: Icons.schedule_rounded,
+                                      label: DateTimeFormatter.formatDueDate(
+                                        task.dueDate!,
+                                      ),
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
+                                  if (task.estimatedMinutes != null ||
+                                      task.actualMinutes > 0)
+                                    _MetaChip(
+                                      icon: Icons.timer_outlined,
+                                      label: task.estimatedMinutes != null
+                                          ? '${DateTimeFormatter.formatDuration(task.actualMinutes)} / ${DateTimeFormatter.formatDuration(task.estimatedMinutes!)}'
+                                          : 'منجز ${DateTimeFormatter.formatDuration(task.actualMinutes)}',
+                                      color: const Color(0xFF14B8A6),
+                                    ),
+                                  if (subtasksTotal > 0)
+                                    _MetaChip(
+                                      icon: Icons.checklist_rounded,
+                                      label: '$subtasksDone/$subtasksTotal',
+                                      color: const Color(0xFF94A3B8),
+                                    ),
+                                ],
                               ),
                             ],
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
-                              children: [
-                                _MetaChip(
-                                  icon: Icons.flag_rounded,
-                                  label: task.priority.label,
-                                  color: priorityColor,
-                                ),
-                                if (projectName != null)
-                                  _MetaChip(
-                                    icon: Icons.folder_rounded,
-                                    label: projectName!,
-                                    color:
-                                        projectColor ??
-                                        Theme.of(context).colorScheme.secondary,
-                                  ),
-                                if (task.dueDate != null)
-                                  _MetaChip(
-                                    icon: Icons.calendar_today_rounded,
-                                    label: _formatDate(task.dueDate!),
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .primary,
-                                  ),
-                              ],
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -6,6 +6,7 @@ import 'package:vault_task_app/features/projects/presentation/widgets/project_st
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_event.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_state.dart';
+import 'package:vault_task_app/features/tasks/presentation/pages/task_detail_page.dart';
 import 'package:vault_task_app/features/tasks/presentation/widgets/add_task_sheet.dart';
 import 'package:vault_task_app/features/tasks/presentation/widgets/task_card.dart';
 
@@ -35,6 +36,7 @@ class ProjectTasksPage extends StatelessWidget {
               required priority,
               dueDate,
               projectId,
+              estimatedMinutes,
             }) {
               tasksBloc.add(
                 TaskAdded(
@@ -43,6 +45,7 @@ class ProjectTasksPage extends StatelessWidget {
                   priority: priority,
                   dueDate: dueDate,
                   projectId: projectId,
+                  estimatedMinutes: estimatedMinutes,
                 ),
               );
             },
@@ -78,7 +81,7 @@ class ProjectTasksPage extends StatelessWidget {
       ),
       body: BlocBuilder<TasksBloc, TasksState>(
         builder: (context, state) {
-          final projectTasks = state.tasks
+          final projectTasks = state.rootTasks
               .where((t) => t.projectId == project.id)
               .toList();
 
@@ -107,8 +110,19 @@ class ProjectTasksPage extends StatelessWidget {
             itemCount: projectTasks.length,
             itemBuilder: (context, index) {
               final task = projectTasks[index];
+              final subtasks = state.subtasksOf(task.id);
               return TaskCard(
                 task: task,
+                subtasksDone: subtasks.where((s) => s.isCompleted).length,
+                subtasksTotal: subtasks.length,
+                isBlocked: state.isTaskBlocked(task.id),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => TaskDetailPage(taskId: task.id),
+                    ),
+                  );
+                },
                 onToggle: (isDone) => context.read<TasksBloc>().add(
                   TaskCompletionToggled(taskId: task.id, isDone: isDone),
                 ),

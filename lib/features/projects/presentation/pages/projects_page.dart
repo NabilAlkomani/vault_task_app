@@ -66,7 +66,7 @@ class ProjectsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final allTasks = context.watch<TasksBloc>().state.tasks;
+    final allTasks = context.watch<TasksBloc>().state.rootTasks;
 
     return Scaffold(
       backgroundColor: Colors.transparent,

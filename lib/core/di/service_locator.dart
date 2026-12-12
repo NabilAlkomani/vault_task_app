@@ -15,7 +15,10 @@ import 'package:vault_task_app/features/tasks/data/repositories/task_repository_
 import 'package:vault_task_app/features/tasks/domain/repositories/task_repository.dart';
 import 'package:vault_task_app/features/tasks/domain/usecases/create_task.dart';
 import 'package:vault_task_app/features/tasks/domain/usecases/delete_task.dart';
+import 'package:vault_task_app/features/tasks/domain/usecases/log_focus_session.dart';
+import 'package:vault_task_app/features/tasks/domain/usecases/manage_task_dependency.dart';
 import 'package:vault_task_app/features/tasks/domain/usecases/toggle_task_status.dart';
+import 'package:vault_task_app/features/tasks/domain/usecases/update_task.dart';
 import 'package:vault_task_app/features/tasks/domain/usecases/watch_tasks.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_bloc.dart';
 
@@ -44,14 +47,24 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<TaskRepository>(() => TaskRepositoryImpl(sl()));
   sl.registerLazySingleton(() => WatchTasksUseCase(sl()));
   sl.registerLazySingleton(() => CreateTaskUseCase(sl(), sl()));
+  sl.registerLazySingleton(() => UpdateTaskUseCase(sl()));
   sl.registerLazySingleton(() => ToggleTaskStatusUseCase(sl()));
   sl.registerLazySingleton(() => DeleteTaskUseCase(sl()));
+  sl.registerLazySingleton(() => WatchAllDependenciesUseCase(sl()));
+  sl.registerLazySingleton(() => AddTaskDependencyUseCase(sl()));
+  sl.registerLazySingleton(() => RemoveTaskDependencyUseCase(sl()));
+  sl.registerLazySingleton(() => LogFocusSessionUseCase(sl(), sl()));
   sl.registerFactory(
     () => TasksBloc(
       watchTasks: sl(),
       createTask: sl(),
+      updateTask: sl(),
       toggleTaskStatus: sl(),
       deleteTask: sl(),
+      watchAllDependencies: sl(),
+      addDependency: sl(),
+      removeDependency: sl(),
+      logFocusSession: sl(),
     ),
   );
 
