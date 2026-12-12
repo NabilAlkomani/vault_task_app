@@ -65,7 +65,7 @@ class _VaultSearchBodyState extends State<_VaultSearchBody> {
           autofocus: true,
           onChanged: (q) => context.read<SearchCubit>().onQueryChanged(q),
           decoration: InputDecoration(
-            hintText: 'ابحث فورياً في المهام والمقالات (FTS5)...',
+            hintText: 'ابحث في المهام والمقالات...',
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,
@@ -105,7 +105,7 @@ class _VaultSearchBodyState extends State<_VaultSearchBody> {
                   ),
                   SizedBox(height: 12),
                   Text(
-                    'بحث محلي فائق السرعة بدون إنترنت',
+                    'ابحث في مهامك ومقالاتك',
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                   SizedBox(height: 4),

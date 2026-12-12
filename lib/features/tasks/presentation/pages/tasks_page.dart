@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vault_task_app/features/projects/presentation/bloc/projects_bloc.dart';
-import 'package:vault_task_app/features/projects/presentation/widgets/project_style.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_event.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_state.dart';
@@ -15,6 +14,7 @@ class TasksPage extends StatelessWidget {
   void _openAddTaskSheet(BuildContext context) {
     final bloc = context.read<TasksBloc>();
     final projects = context.read<ProjectsBloc>().state.projects;
+    final messenger = ScaffoldMessenger.of(context);
 
     showModalBottomSheet<void>(
       context: context,
@@ -44,6 +44,13 @@ class TasksPage extends StatelessWidget {
                   estimatedMinutes: estimatedMinutes,
                 ),
               );
+              if (projectId != null) {
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('تمت إضافة المهمة داخل المشروع المحدد'),
+                  ),
+                );
+              }
             },
       ),
     );
@@ -51,7 +58,8 @@ class TasksPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final projectsById = context.watch<ProjectsBloc>().state.projectsById;
+    final colorScheme = Theme.of(context).colorScheme;
+    final mutedColor = colorScheme.onSurfaceVariant;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -93,7 +101,7 @@ class TasksPage extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
-                              'تقدّم الإنجاز',
+                              'تقدّم المهام العامة',
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -103,7 +111,7 @@ class TasksPage extends StatelessWidget {
                               '${state.completedCount} / ${state.totalCount}',
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
-                                color: Theme.of(context).colorScheme.secondary,
+                                color: colorScheme.secondary,
                               ),
                             ),
                           ],
@@ -114,8 +122,9 @@ class TasksPage extends StatelessWidget {
                           child: LinearProgressIndicator(
                             value: progress,
                             minHeight: 8,
-                            backgroundColor: const Color(0xFF232F46),
-                            color: Theme.of(context).colorScheme.secondary,
+                            backgroundColor: colorScheme.outlineVariant
+                                .withValues(alpha: 0.35),
+                            color: colorScheme.secondary,
                           ),
                         ),
                       ],
@@ -161,26 +170,23 @@ class TasksPage extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.verified_outlined,
+                              Icons.check_circle_outline_rounded,
                               size: 52,
-                              color: Theme.of(context).colorScheme.primary
-                                  .withValues(alpha: 0.6),
+                              color: colorScheme.primary.withValues(alpha: 0.6),
                             ),
                             const SizedBox(height: 12),
                             const Text(
-                              'لا توجد مهام هنا بعد',
+                              'لا توجد مهام عامة هنا',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             const SizedBox(height: 4),
-                            const Text(
-                              'اضغط على "مهمة جديدة" لإضافة أول مهمة مشفرة محلياً',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Color(0xFF94A3B8),
-                              ),
+                            Text(
+                              'أضف مهمة جديدة، أو تصفح مهام مشاريعك من تبويب المشاريع',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 13, color: mutedColor),
                             ),
                           ],
                         ),
@@ -190,16 +196,9 @@ class TasksPage extends StatelessWidget {
                         itemCount: tasks.length,
                         itemBuilder: (context, index) {
                           final task = tasks[index];
-                          final project = task.projectId != null
-                              ? projectsById[task.projectId]
-                              : null;
                           final subtasks = state.subtasksOf(task.id);
                           return TaskCard(
                             task: task,
-                            projectName: project?.name,
-                            projectColor: project != null
-                                ? ProjectStyle.colorFromHex(project.colorHex)
-                                : null,
                             subtasksDone: subtasks
                                 .where((s) => s.isCompleted)
                                 .length,

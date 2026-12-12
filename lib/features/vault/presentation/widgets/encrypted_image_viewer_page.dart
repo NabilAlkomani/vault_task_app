@@ -18,20 +18,8 @@ class EncryptedImageViewerPage extends StatelessWidget {
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
         title: Text(title, overflow: TextOverflow.ellipsis),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(left: 12),
-            child: Tooltip(
-              message: 'عرض آمن من الذاكرة فقط (AES-256-GCM)',
-              child: Icon(
-                Icons.verified_user_rounded,
-                size: 20,
-                color: Theme.of(context).colorScheme.secondary,
-              ),
-            ),
-          ),
-        ],
       ),
       body: Center(
         child: InteractiveViewer(

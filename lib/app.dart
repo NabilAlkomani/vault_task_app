@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:vault_task_app/core/di/service_locator.dart';
 import 'package:vault_task_app/core/theme/app_theme.dart';
 import 'package:vault_task_app/features/projects/presentation/bloc/projects_bloc.dart';
 import 'package:vault_task_app/features/projects/presentation/bloc/projects_event.dart';
 import 'package:vault_task_app/features/projects/presentation/pages/projects_page.dart';
+import 'package:vault_task_app/features/settings/presentation/bloc/theme_cubit.dart';
+import 'package:vault_task_app/features/settings/presentation/pages/settings_page.dart';
+import 'package:vault_task_app/features/stats/presentation/pages/stats_page.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_event.dart';
 import 'package:vault_task_app/features/tasks/presentation/pages/tasks_page.dart';
@@ -13,6 +17,7 @@ import 'package:vault_task_app/features/vault/presentation/bloc/vault_bloc.dart'
 import 'package:vault_task_app/features/vault/presentation/bloc/vault_event.dart';
 import 'package:vault_task_app/features/vault/presentation/pages/vault_page.dart';
 import 'package:vault_task_app/features/vault/presentation/pages/vault_search_page.dart';
+import 'package:vault_task_app/features/settings/presentation/bloc/notifications_cubit.dart';
 
 class VaultTaskApp extends StatelessWidget {
   const VaultTaskApp({super.key});
@@ -21,6 +26,8 @@ class VaultTaskApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
+        BlocProvider.value(value: sl<ThemeCubit>()),
+        BlocProvider.value(value: sl<NotificationsCubit>()),
         BlocProvider(
           create: (_) => sl<TasksBloc>()
             ..add(const TasksSubscriptionRequested())
@@ -35,20 +42,25 @@ class VaultTaskApp extends StatelessWidget {
               sl<VaultBloc>()..add(const VaultSubscriptionRequested()),
         ),
       ],
-      child: MaterialApp(
-        title: 'VaultTask',
-        debugShowCheckedModeBanner: false,
-        localizationsDelegates: const [FlutterQuillLocalizations.delegate],
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: ThemeMode.dark,
-        builder: (context, child) {
-          return Directionality(
-            textDirection: TextDirection.rtl,
-            child: child ?? const SizedBox.shrink(),
+      child: BlocBuilder<ThemeCubit, ThemeMode>(
+        builder: (context, themeMode) {
+          return MaterialApp(
+            title: 'VaultTask',
+            debugShowCheckedModeBanner: false,
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar'), Locale('en')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+              FlutterQuillLocalizations.delegate,
+            ],
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeMode,
+            home: const _MainShellPage(),
           );
         },
-        home: const _MainShellPage(),
       ),
     );
   }
@@ -64,31 +76,18 @@ class _MainShellPage extends StatefulWidget {
 class _MainShellPageState extends State<_MainShellPage> {
   int _selectedIndex = 0;
 
-  static const _titles = [
-    'مهام اليوم',
-    'المشاريع',
-    'الخزنة والمقالات',
-    'النسخ الاحتياطي',
-  ];
+  static const _titles = ['المهام', 'المشاريع', 'المقالات', 'الإحصائيات'];
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      const TasksPage(),
-      const ProjectsPage(),
-      const VaultPage(),
-      const _PlaceholderTab(
-        icon: Icons.cloud_done_rounded,
-        title: 'النسخ الاحتياطي المشفر على Google Drive',
-      ),
-    ];
+    const pages = [TasksPage(), ProjectsPage(), VaultPage(), StatsPage()];
 
     return Scaffold(
       appBar: AppBar(
         title: Text(_titles[_selectedIndex]),
         actions: [
           IconButton(
-            tooltip: 'البحث الفوري (FTS5)',
+            tooltip: 'بحث',
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -98,16 +97,14 @@ class _MainShellPageState extends State<_MainShellPage> {
             },
             icon: const Icon(Icons.search_rounded),
           ),
-          Padding(
-            padding: const EdgeInsets.only(left: 12),
-            child: Tooltip(
-              message: 'التخزين المحلي مشفر بـ ChaCha20 و AES-256-GCM',
-              child: Icon(
-                Icons.verified_user_rounded,
-                size: 20,
-                color: Theme.of(context).colorScheme.secondary,
-              ),
-            ),
+          IconButton(
+            tooltip: 'الإعدادات',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
+              );
+            },
+            icon: const Icon(Icons.settings_outlined),
           ),
         ],
       ),
@@ -118,9 +115,9 @@ class _MainShellPageState extends State<_MainShellPage> {
             setState(() => _selectedIndex = index),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.today_outlined),
-            selectedIcon: Icon(Icons.today_rounded),
-            label: 'اليوم',
+            icon: Icon(Icons.check_circle_outline_rounded),
+            selectedIcon: Icon(Icons.check_circle_rounded),
+            label: 'المهام',
           ),
           NavigationDestination(
             icon: Icon(Icons.folder_outlined),
@@ -130,34 +127,13 @@ class _MainShellPageState extends State<_MainShellPage> {
           NavigationDestination(
             icon: Icon(Icons.article_outlined),
             selectedIcon: Icon(Icons.article_rounded),
-            label: 'الخزنة',
+            label: 'المقالات',
           ),
           NavigationDestination(
-            icon: Icon(Icons.cloud_done_outlined),
-            selectedIcon: Icon(Icons.cloud_done_rounded),
-            label: 'النسخ',
+            icon: Icon(Icons.bar_chart_outlined),
+            selectedIcon: Icon(Icons.bar_chart_rounded),
+            label: 'الإحصائيات',
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PlaceholderTab extends StatelessWidget {
-  final IconData icon;
-  final String title;
-
-  const _PlaceholderTab({required this.icon, required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 48, color: const Color(0xFF64748B)),
-          const SizedBox(height: 12),
-          Text(title, style: const TextStyle(color: Color(0xFF94A3B8))),
         ],
       ),
     );

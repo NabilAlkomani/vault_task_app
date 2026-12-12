@@ -54,7 +54,7 @@ class _EncryptedAttachmentsSectionState
     super.dispose();
   }
 
-  Future<void> _pickAndEncryptFile() async {
+  Future<void> _pickAndAttachFile() async {
     var targetNoteId = _resolvedNoteId;
     final targetTaskId = widget.taskId;
 
@@ -123,30 +123,12 @@ class _EncryptedAttachmentsSectionState
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.verified_user_rounded,
-                        size: 18,
-                        color: Theme.of(context).colorScheme.secondary,
-                      ),
-                      const SizedBox(width: 6),
-                      const Expanded(
-                        child: Text(
-                          'تم فك التشفير والتحقق من سلامة الملف (AES-256-GCM)',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
                   Text(
                     'النوع: ${attachment.mimeType}\n'
-                    'الحجم: ${_formatSize(attachment.sizeBytes)}\n'
-                    'SHA-256: ${attachment.sha256Hash.substring(0, 16)}...',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF94A3B8),
+                    'الحجم: ${_formatSize(attachment.sizeBytes)}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   if (textPreview != null) ...[
@@ -187,6 +169,9 @@ class _EncryptedAttachmentsSectionState
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final mutedColor = colorScheme.onSurfaceVariant;
+
     return BlocConsumer<AttachmentsCubit, AttachmentsState>(
       bloc: _cubit,
       listenWhen: (prev, curr) =>
@@ -208,13 +193,13 @@ class _EncryptedAttachmentsSectionState
                     Row(
                       children: [
                         Icon(
-                          Icons.enhanced_encryption_rounded,
+                          Icons.attach_file_rounded,
                           size: 18,
-                          color: Theme.of(context).colorScheme.secondary,
+                          color: colorScheme.secondary,
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'المرفقات المشفرة (${state.attachments.length})',
+                          'المرفقات (${state.attachments.length})',
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -223,26 +208,24 @@ class _EncryptedAttachmentsSectionState
                       ],
                     ),
                     TextButton.icon(
-                      onPressed: state.isEncrypting
-                          ? null
-                          : _pickAndEncryptFile,
+                      onPressed: state.isEncrypting ? null : _pickAndAttachFile,
                       icon: state.isEncrypting
                           ? const SizedBox(
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.attach_file_rounded, size: 18),
+                          : const Icon(Icons.add_rounded, size: 18),
                       label: Text(
-                        state.isEncrypting ? 'جاري التشفير...' : 'إرفاق ملف',
+                        state.isEncrypting ? 'جاري الحفظ...' : 'إرفاق ملف',
                       ),
                     ),
                   ],
                 ),
                 if (state.attachments.isEmpty)
-                  const Text(
-                    'أرفق صوراً أو مستندات؛ يتم تشفيرها تلقائياً بـ AES-256-GCM قبل الحفظ.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                  Text(
+                    'أضف صوراً أو مستندات للوصول إليها بسرعة في أي وقت.',
+                    style: TextStyle(fontSize: 12, color: mutedColor),
                   )
                 else
                   ...state.attachments.map(
@@ -252,13 +235,12 @@ class _EncryptedAttachmentsSectionState
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary
-                              .withValues(alpha: 0.14),
+                          color: colorScheme.primary.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
                           _iconForAttachment(att),
-                          color: Theme.of(context).colorScheme.primary,
+                          color: colorScheme.primary,
                         ),
                       ),
                       title: Text(
@@ -271,11 +253,8 @@ class _EncryptedAttachmentsSectionState
                         ),
                       ),
                       subtitle: Text(
-                        '${_formatSize(att.sizeBytes)} • مشفر محلياً',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF94A3B8),
-                        ),
+                        _formatSize(att.sizeBytes),
+                        style: TextStyle(fontSize: 12, color: mutedColor),
                       ),
                       onTap: () => _openAttachment(att),
                       trailing: IconButton(

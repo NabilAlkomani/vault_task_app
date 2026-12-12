@@ -12,6 +12,10 @@ import 'package:vault_task_app/features/tasks/domain/usecases/watch_tasks.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_event.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_state.dart';
 
+import 'dart:async';
+
+import 'package:vault_task_app/core/notifications/notification_service.dart';
+
 class TasksBloc extends Bloc<TasksEvent, TasksState> {
   final WatchTasksUseCase _watchTasks;
   final CreateTaskUseCase _createTask;
@@ -22,6 +26,7 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
   final AddTaskDependencyUseCase _addDependency;
   final RemoveTaskDependencyUseCase _removeDependency;
   final LogFocusSessionUseCase _logFocusSession;
+  final NotificationService _notificationService;
 
   TasksBloc({
     required this._watchTasks,
@@ -33,6 +38,7 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     required this._addDependency,
     required this._removeDependency,
     required this._logFocusSession,
+    required this._notificationService,
   }) : super(const TasksState()) {
     on<TasksSubscriptionRequested>(_onSubscriptionRequested);
     on<TasksDependenciesSubscriptionRequested>(
@@ -61,11 +67,14 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
           status: TasksStatus.failure,
           errorMessage: failure.message,
         ),
-        (tasks) => state.copyWith(
-          status: TasksStatus.loaded,
-          tasks: tasks,
-          clearError: true,
-        ),
+        (tasks) {
+          unawaited(_notificationService.syncTasks(tasks));
+          return state.copyWith(
+            status: TasksStatus.loaded,
+            tasks: tasks,
+            clearError: true,
+          );
+        },
       ),
     );
   }

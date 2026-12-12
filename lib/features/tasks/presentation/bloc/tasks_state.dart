@@ -19,19 +19,26 @@ class TasksState extends Equatable {
     this.errorMessage,
   });
 
+  /// جميع المهام الرئيسية (المستقلة ومهام المشاريع) — تُستخدم للمشاريع والإحصائيات
   List<TaskEntity> get rootTasks =>
       tasks.where((t) => t.parentTaskId == null).toList();
 
+  /// المهام المستقلة فقط (بدون مشروع) — تُعرض في تبويب المهام الرئيسي
+  List<TaskEntity> get standaloneTasks =>
+      rootTasks.where((t) => t.projectId == null).toList();
+
   List<TaskEntity> get filteredTasks {
     return switch (filter) {
-      TaskFilter.all => rootTasks,
-      TaskFilter.active => rootTasks.where((t) => !t.isCompleted).toList(),
-      TaskFilter.completed => rootTasks.where((t) => t.isCompleted).toList(),
+      TaskFilter.all => standaloneTasks,
+      TaskFilter.active =>
+        standaloneTasks.where((t) => !t.isCompleted).toList(),
+      TaskFilter.completed =>
+        standaloneTasks.where((t) => t.isCompleted).toList(),
     };
   }
 
-  int get completedCount => rootTasks.where((t) => t.isCompleted).length;
-  int get totalCount => rootTasks.length;
+  int get completedCount => standaloneTasks.where((t) => t.isCompleted).length;
+  int get totalCount => standaloneTasks.length;
 
   TaskEntity? taskById(String id) {
     for (final task in tasks) {
