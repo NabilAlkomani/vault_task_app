@@ -55,6 +55,7 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
       CreateTaskParams(
         title: event.title,
         description: event.description,
+        projectId: event.projectId,
         priority: event.priority,
         dueDate: event.dueDate,
       ),

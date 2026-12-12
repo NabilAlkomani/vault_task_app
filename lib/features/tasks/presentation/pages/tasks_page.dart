@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:vault_task_app/features/projects/presentation/bloc/projects_bloc.dart';
+import 'package:vault_task_app/features/projects/presentation/widgets/project_style.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_event.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_state.dart';
@@ -11,6 +13,8 @@ class TasksPage extends StatelessWidget {
 
   void _openAddTaskSheet(BuildContext context) {
     final bloc = context.read<TasksBloc>();
+    final projects = context.read<ProjectsBloc>().state.projects;
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -19,25 +23,37 @@ class TasksPage extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => AddTaskSheet(
-        onSubmit: ({required title, description, required priority, dueDate}) {
-          bloc.add(
-            TaskAdded(
-              title: title,
-              description: description,
-              priority: priority,
-              dueDate: dueDate,
-            ),
-          );
-        },
+        projects: projects,
+        onSubmit:
+            ({
+              required title,
+              description,
+              required priority,
+              dueDate,
+              projectId,
+            }) {
+              bloc.add(
+                TaskAdded(
+                  title: title,
+                  description: description,
+                  priority: priority,
+                  dueDate: dueDate,
+                  projectId: projectId,
+                ),
+              );
+            },
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final projectsById = context.watch<ProjectsBloc>().state.projectsById;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'add_task_fab',
         onPressed: () => _openAddTaskSheet(context),
         icon: const Icon(Icons.add_rounded),
         label: const Text('مهمة جديدة'),
@@ -171,8 +187,15 @@ class TasksPage extends StatelessWidget {
                         itemCount: tasks.length,
                         itemBuilder: (context, index) {
                           final task = tasks[index];
+                          final project = task.projectId != null
+                              ? projectsById[task.projectId]
+                              : null;
                           return TaskCard(
                             task: task,
+                            projectName: project?.name,
+                            projectColor: project != null
+                                ? ProjectStyle.colorFromHex(project.colorHex)
+                                : null,
                             onToggle: (isDone) => context.read<TasksBloc>().add(
                               TaskCompletionToggled(
                                 taskId: task.id,

@@ -1,16 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:vault_task_app/features/projects/domain/entities/project_entity.dart';
+import 'package:vault_task_app/features/projects/presentation/widgets/project_style.dart';
 import 'package:vault_task_app/features/tasks/domain/entities/task_entity.dart';
 
 class AddTaskSheet extends StatefulWidget {
+  final List<ProjectEntity> projects;
+  final String? initialProjectId;
   final void Function({
     required String title,
     String? description,
     required TaskPriority priority,
     DateTime? dueDate,
+    String? projectId,
   })
   onSubmit;
 
-  const AddTaskSheet({super.key, required this.onSubmit});
+  const AddTaskSheet({
+    super.key,
+    this.projects = const [],
+    this.initialProjectId,
+    required this.onSubmit,
+  });
 
   @override
   State<AddTaskSheet> createState() => _AddTaskSheetState();
@@ -21,6 +31,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
   final _descController = TextEditingController();
   TaskPriority _priority = TaskPriority.medium;
   DateTime? _dueDate;
+  late String? _selectedProjectId = widget.initialProjectId;
 
   @override
   void dispose() {
@@ -51,6 +62,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
       description: _descController.text.trim(),
       priority: _priority,
       dueDate: _dueDate,
+      projectId: _selectedProjectId,
     );
     Navigator.of(context).pop();
   }
@@ -89,6 +101,47 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
                 prefixIcon: Icon(Icons.notes_rounded),
               ),
             ),
+            if (widget.projects.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              const Text(
+                'المشروع',
+                style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+              ),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: ChoiceChip(
+                        label: const Text('صندوق الوارد'),
+                        selected: _selectedProjectId == null,
+                        onSelected: (_) =>
+                            setState(() => _selectedProjectId = null),
+                      ),
+                    ),
+                    ...widget.projects.map((project) {
+                      final color = ProjectStyle.colorFromHex(project.colorHex);
+                      return Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: ChoiceChip(
+                          avatar: Icon(
+                            ProjectStyle.iconFromCode(project.iconCode),
+                            size: 16,
+                            color: color,
+                          ),
+                          label: Text(project.name),
+                          selected: _selectedProjectId == project.id,
+                          onSelected: (_) =>
+                              setState(() => _selectedProjectId = project.id),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             const Text(
               'الأولوية',

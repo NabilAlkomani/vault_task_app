@@ -17,18 +17,20 @@ final class TasksSubscriptionRequested extends TasksEvent {
 final class TaskAdded extends TasksEvent {
   final String title;
   final String? description;
+  final String? projectId;
   final TaskPriority priority;
   final DateTime? dueDate;
 
   const TaskAdded({
     required this.title,
     this.description,
+    this.projectId,
     this.priority = TaskPriority.medium,
     this.dueDate,
   });
 
   @override
-  List<Object?> get props => [title, description, priority, dueDate];
+  List<Object?> get props => [title, description, projectId, priority, dueDate];
 }
 
 final class TaskCompletionToggled extends TasksEvent {
