@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vault_task_app/core/di/service_locator.dart';
 import 'package:vault_task_app/core/theme/app_theme.dart';
+import 'package:vault_task_app/features/projects/presentation/bloc/projects_bloc.dart';
+import 'package:vault_task_app/features/projects/presentation/bloc/projects_event.dart';
+import 'package:vault_task_app/features/projects/presentation/pages/projects_page.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_event.dart';
 import 'package:vault_task_app/features/tasks/presentation/pages/tasks_page.dart';
@@ -11,21 +14,30 @@ class VaultTaskApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'VaultTask',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.dark,
-      builder: (context, child) {
-        return Directionality(
-          textDirection: TextDirection.rtl,
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
-      home: BlocProvider(
-        create: (_) => sl<TasksBloc>()..add(const TasksSubscriptionRequested()),
-        child: const _MainShellPage(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) =>
+              sl<TasksBloc>()..add(const TasksSubscriptionRequested()),
+        ),
+        BlocProvider(
+          create: (_) =>
+              sl<ProjectsBloc>()..add(const ProjectsSubscriptionRequested()),
+        ),
+      ],
+      child: MaterialApp(
+        title: 'VaultTask',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: ThemeMode.dark,
+        builder: (context, child) {
+          return Directionality(
+            textDirection: TextDirection.rtl,
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
+        home: const _MainShellPage(),
       ),
     );
   }
@@ -52,10 +64,7 @@ class _MainShellPageState extends State<_MainShellPage> {
   Widget build(BuildContext context) {
     final pages = [
       const TasksPage(),
-      const _PlaceholderTab(
-        icon: Icons.folder_rounded,
-        title: 'المشاريع (قيد البناء في المرحلة التالية)',
-      ),
+      const ProjectsPage(),
       const _PlaceholderTab(
         icon: Icons.article_rounded,
         title: 'خزنة المقالات والمرفقات المشفرة',

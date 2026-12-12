@@ -3,6 +3,13 @@ import 'package:get_it/get_it.dart';
 import 'package:uuid/uuid.dart';
 import 'package:vault_task_app/core/database/app_database.dart';
 import 'package:vault_task_app/core/security/encryption_key_service.dart';
+import 'package:vault_task_app/features/projects/data/datasources/project_local_datasource.dart';
+import 'package:vault_task_app/features/projects/data/repositories/project_repository_impl.dart';
+import 'package:vault_task_app/features/projects/domain/repositories/project_repository.dart';
+import 'package:vault_task_app/features/projects/domain/usecases/create_project.dart';
+import 'package:vault_task_app/features/projects/domain/usecases/delete_project.dart';
+import 'package:vault_task_app/features/projects/domain/usecases/watch_projects.dart';
+import 'package:vault_task_app/features/projects/presentation/bloc/projects_bloc.dart';
 import 'package:vault_task_app/features/tasks/data/datasources/task_local_datasource.dart';
 import 'package:vault_task_app/features/tasks/data/repositories/task_repository_impl.dart';
 import 'package:vault_task_app/features/tasks/domain/repositories/task_repository.dart';
@@ -45,6 +52,24 @@ Future<void> initDependencies() async {
       createTask: sl(),
       toggleTaskStatus: sl(),
       deleteTask: sl(),
+    ),
+  );
+
+  // 4. Feature: Projects
+  sl.registerLazySingleton<ProjectLocalDataSource>(
+    () => ProjectLocalDataSourceImpl(sl()),
+  );
+  sl.registerLazySingleton<ProjectRepository>(
+    () => ProjectRepositoryImpl(sl()),
+  );
+  sl.registerLazySingleton(() => WatchProjectsUseCase(sl()));
+  sl.registerLazySingleton(() => CreateProjectUseCase(sl(), sl()));
+  sl.registerLazySingleton(() => DeleteProjectUseCase(sl()));
+  sl.registerFactory(
+    () => ProjectsBloc(
+      watchProjects: sl(),
+      createProject: sl(),
+      deleteProject: sl(),
     ),
   );
 }

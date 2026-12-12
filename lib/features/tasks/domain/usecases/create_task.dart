@@ -9,6 +9,7 @@ import 'package:vault_task_app/features/tasks/domain/repositories/task_repositor
 class CreateTaskParams extends Equatable {
   final String title;
   final String? description;
+  final String? projectId;
   final TaskPriority priority;
   final DateTime? dueDate;
   final int? estimatedMinutes;
@@ -16,6 +17,7 @@ class CreateTaskParams extends Equatable {
   const CreateTaskParams({
     required this.title,
     this.description,
+    this.projectId,
     this.priority = TaskPriority.medium,
     this.dueDate,
     this.estimatedMinutes,
@@ -25,6 +27,7 @@ class CreateTaskParams extends Equatable {
   List<Object?> get props => [
     title,
     description,
+    projectId,
     priority,
     dueDate,
     estimatedMinutes,
@@ -50,6 +53,7 @@ class CreateTaskUseCase implements UseCase<Unit, CreateTaskParams> {
     final trimmedDesc = params.description?.trim();
     final task = TaskEntity(
       id: _uuid.v4(),
+      projectId: params.projectId,
       title: trimmedTitle,
       description: (trimmedDesc == null || trimmedDesc.isEmpty)
           ? null

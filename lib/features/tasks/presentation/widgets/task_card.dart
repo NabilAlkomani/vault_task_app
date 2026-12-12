@@ -3,12 +3,16 @@ import 'package:vault_task_app/features/tasks/domain/entities/task_entity.dart';
 
 class TaskCard extends StatelessWidget {
   final TaskEntity task;
+  final String? projectName;
+  final Color? projectColor;
   final ValueChanged<bool> onToggle;
   final VoidCallback onDelete;
 
   const TaskCard({
     super.key,
     required this.task,
+    this.projectName,
+    this.projectColor,
     required this.onToggle,
     required this.onDelete,
   });
@@ -118,6 +122,14 @@ class TaskCard extends StatelessWidget {
                                   label: task.priority.label,
                                   color: priorityColor,
                                 ),
+                                if (projectName != null)
+                                  _MetaChip(
+                                    icon: Icons.folder_rounded,
+                                    label: projectName!,
+                                    color:
+                                        projectColor ??
+                                        Theme.of(context).colorScheme.secondary,
+                                  ),
                                 if (task.dueDate != null)
                                   _MetaChip(
                                     icon: Icons.calendar_today_rounded,
