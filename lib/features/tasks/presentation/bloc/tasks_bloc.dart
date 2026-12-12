@@ -16,15 +16,11 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
   final DeleteTaskUseCase _deleteTask;
 
   TasksBloc({
-    required WatchTasksUseCase watchTasks,
-    required CreateTaskUseCase createTask,
-    required ToggleTaskStatusUseCase toggleTaskStatus,
-    required DeleteTaskUseCase deleteTask,
-  }) : _watchTasks = watchTasks,
-       _createTask = createTask,
-       _toggleTaskStatus = toggleTaskStatus,
-       _deleteTask = deleteTask,
-       super(const TasksState()) {
+    required this._watchTasks,
+    required this._createTask,
+    required this._toggleTaskStatus,
+    required this._deleteTask,
+  }) : super(const TasksState()) {
     on<TasksSubscriptionRequested>(_onSubscriptionRequested);
     on<TaskAdded>(_onTaskAdded);
     on<TaskCompletionToggled>(_onTaskCompletionToggled);
