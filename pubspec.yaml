@@ -44,6 +44,11 @@ dependencies:
   path: ^1.9.1
   flutter_secure_storage: ^11.2.0
   uuid: ^4.7.0
+  cryptography: ^2.9.0
+  crypto: ^3.0.8
+  file_picker: ^13.6.1
+  mime: ^2.1.0
+  flutter_quill: ^11.6.0
 
 dev_dependencies:
   flutter_test:

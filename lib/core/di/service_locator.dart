@@ -3,6 +3,8 @@ import 'package:get_it/get_it.dart';
 import 'package:uuid/uuid.dart';
 import 'package:vault_task_app/core/database/app_database.dart';
 import 'package:vault_task_app/core/security/encryption_key_service.dart';
+import 'package:vault_task_app/features/vault/presentation/bloc/attachments_cubit.dart';
+import 'package:vault_task_app/core/security/file_encryption_service.dart';
 import 'package:vault_task_app/features/projects/data/datasources/project_local_datasource.dart';
 import 'package:vault_task_app/features/projects/data/repositories/project_repository_impl.dart';
 import 'package:vault_task_app/features/projects/domain/repositories/project_repository.dart';
@@ -21,6 +23,14 @@ import 'package:vault_task_app/features/tasks/domain/usecases/toggle_task_status
 import 'package:vault_task_app/features/tasks/domain/usecases/update_task.dart';
 import 'package:vault_task_app/features/tasks/domain/usecases/watch_tasks.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_bloc.dart';
+import 'package:vault_task_app/features/vault/data/datasources/vault_local_datasource.dart';
+import 'package:vault_task_app/features/vault/data/repositories/vault_repository_impl.dart';
+import 'package:vault_task_app/features/vault/domain/repositories/vault_repository.dart';
+import 'package:vault_task_app/features/vault/domain/usecases/attachment_usecases.dart';
+import 'package:vault_task_app/features/vault/domain/usecases/note_usecases.dart';
+import 'package:vault_task_app/features/vault/domain/usecases/search_vault.dart';
+import 'package:vault_task_app/features/vault/presentation/bloc/search_cubit.dart';
+import 'package:vault_task_app/features/vault/presentation/bloc/vault_bloc.dart';
 
 final sl = GetIt.instance;
 
@@ -34,10 +44,16 @@ Future<void> initDependencies() async {
   );
   sl.registerLazySingleton<Uuid>(() => const Uuid());
 
-  // 2. Encrypted Local Database
-  final dbKey = await sl<EncryptionKeyService>().getOrCreateDatabaseKey();
+  // 2. Encrypted Local Database & Encrypted File Storage
+  final keyService = sl<EncryptionKeyService>();
+  final dbKey = await keyService.getOrCreateDatabaseKey();
+  final fileKeyBytes = await keyService.getOrCreateFileKeyBytes();
+
   sl.registerSingleton<AppDatabase>(
     AppDatabase.encrypted(encryptionKey: dbKey),
+  );
+  sl.registerSingleton<FileEncryptionService>(
+    FileEncryptionService(fileKeyBytes),
   );
 
   // 3. Feature: Tasks
@@ -83,6 +99,40 @@ Future<void> initDependencies() async {
       watchProjects: sl(),
       createProject: sl(),
       deleteProject: sl(),
+    ),
+  );
+
+  // 5. Feature: Vault (Notes, Encrypted Attachments, FTS5 Search)
+  sl.registerLazySingleton<VaultLocalDataSource>(
+    () => VaultLocalDataSourceImpl(sl()),
+  );
+  sl.registerLazySingleton<VaultRepository>(
+    () => VaultRepositoryImpl(sl(), sl()),
+  );
+  sl.registerLazySingleton(() => WatchNotesUseCase(sl()));
+  sl.registerLazySingleton(() => SaveNoteUseCase(sl(), sl()));
+  sl.registerLazySingleton(() => TogglePinNoteUseCase(sl()));
+  sl.registerLazySingleton(() => DeleteNoteUseCase(sl()));
+  sl.registerLazySingleton(() => WatchAttachmentsUseCase(sl()));
+  sl.registerLazySingleton(() => AttachEncryptedFileUseCase(sl(), sl()));
+  sl.registerLazySingleton(() => DecryptAttachmentUseCase(sl()));
+  sl.registerLazySingleton(() => DeleteAttachmentUseCase(sl()));
+  sl.registerLazySingleton(() => SearchVaultUseCase(sl()));
+  sl.registerFactory(
+    () => VaultBloc(
+      watchNotes: sl(),
+      saveNote: sl(),
+      togglePinNote: sl(),
+      deleteNote: sl(),
+    ),
+  );
+  sl.registerFactory(() => SearchCubit(sl()));
+  sl.registerFactory(
+    () => AttachmentsCubit(
+      watchAttachments: sl(),
+      attachEncryptedFile: sl(),
+      decryptAttachment: sl(),
+      deleteAttachment: sl(),
     ),
   );
 }

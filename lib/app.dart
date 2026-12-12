@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_quill/flutter_quill.dart';
 import 'package:vault_task_app/core/di/service_locator.dart';
 import 'package:vault_task_app/core/theme/app_theme.dart';
 import 'package:vault_task_app/features/projects/presentation/bloc/projects_bloc.dart';
@@ -8,6 +9,10 @@ import 'package:vault_task_app/features/projects/presentation/pages/projects_pag
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_event.dart';
 import 'package:vault_task_app/features/tasks/presentation/pages/tasks_page.dart';
+import 'package:vault_task_app/features/vault/presentation/bloc/vault_bloc.dart';
+import 'package:vault_task_app/features/vault/presentation/bloc/vault_event.dart';
+import 'package:vault_task_app/features/vault/presentation/pages/vault_page.dart';
+import 'package:vault_task_app/features/vault/presentation/pages/vault_search_page.dart';
 
 class VaultTaskApp extends StatelessWidget {
   const VaultTaskApp({super.key});
@@ -17,22 +22,23 @@ class VaultTaskApp extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) =>
-              sl<TasksBloc>()..add(const TasksSubscriptionRequested()),
+          create: (_) => sl<TasksBloc>()
+            ..add(const TasksSubscriptionRequested())
+            ..add(const TasksDependenciesSubscriptionRequested()),
         ),
         BlocProvider(
           create: (_) =>
               sl<ProjectsBloc>()..add(const ProjectsSubscriptionRequested()),
         ),
         BlocProvider(
-          create: (_) => sl<TasksBloc>()
-            ..add(const TasksSubscriptionRequested())
-            ..add(const TasksDependenciesSubscriptionRequested()),
+          create: (_) =>
+              sl<VaultBloc>()..add(const VaultSubscriptionRequested()),
         ),
       ],
       child: MaterialApp(
         title: 'VaultTask',
         debugShowCheckedModeBanner: false,
+        localizationsDelegates: const [FlutterQuillLocalizations.delegate],
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.dark,
@@ -70,10 +76,7 @@ class _MainShellPageState extends State<_MainShellPage> {
     final pages = [
       const TasksPage(),
       const ProjectsPage(),
-      const _PlaceholderTab(
-        icon: Icons.article_rounded,
-        title: 'خزنة المقالات والمرفقات المشفرة',
-      ),
+      const VaultPage(),
       const _PlaceholderTab(
         icon: Icons.cloud_done_rounded,
         title: 'النسخ الاحتياطي المشفر على Google Drive',
@@ -84,10 +87,21 @@ class _MainShellPageState extends State<_MainShellPage> {
       appBar: AppBar(
         title: Text(_titles[_selectedIndex]),
         actions: [
+          IconButton(
+            tooltip: 'البحث الفوري (FTS5)',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const VaultSearchPage(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.search_rounded),
+          ),
           Padding(
             padding: const EdgeInsets.only(left: 12),
             child: Tooltip(
-              message: 'التخزين المحلي مشفر بـ ChaCha20',
+              message: 'التخزين المحلي مشفر بـ ChaCha20 و AES-256-GCM',
               child: Icon(
                 Icons.verified_user_rounded,
                 size: 20,
