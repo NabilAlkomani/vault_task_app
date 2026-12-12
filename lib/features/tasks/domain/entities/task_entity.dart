@@ -65,27 +65,35 @@ class TaskEntity extends Equatable {
   });
 
   bool get isCompleted => status == TaskStatus.done;
+  bool get isSubtask => parentTaskId != null;
 
   TaskEntity copyWith({
+    String? projectId,
+    bool clearProjectId = false,
     String? title,
     String? description,
+    bool clearDescription = false,
     TaskStatus? status,
     TaskPriority? priority,
     DateTime? dueDate,
+    bool clearDueDate = false,
     int? estimatedMinutes,
+    bool clearEstimatedMinutes = false,
     int? actualMinutes,
     DateTime? updatedAt,
   }) {
     return TaskEntity(
       id: id,
-      projectId: projectId,
+      projectId: clearProjectId ? null : (projectId ?? this.projectId),
       parentTaskId: parentTaskId,
       title: title ?? this.title,
-      description: description ?? this.description,
+      description: clearDescription ? null : (description ?? this.description),
       status: status ?? this.status,
       priority: priority ?? this.priority,
-      dueDate: dueDate ?? this.dueDate,
-      estimatedMinutes: estimatedMinutes ?? this.estimatedMinutes,
+      dueDate: clearDueDate ? null : (dueDate ?? this.dueDate),
+      estimatedMinutes: clearEstimatedMinutes
+          ? null
+          : (estimatedMinutes ?? this.estimatedMinutes),
       actualMinutes: actualMinutes ?? this.actualMinutes,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

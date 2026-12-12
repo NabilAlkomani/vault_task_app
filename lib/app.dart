@@ -24,6 +24,11 @@ class VaultTaskApp extends StatelessWidget {
           create: (_) =>
               sl<ProjectsBloc>()..add(const ProjectsSubscriptionRequested()),
         ),
+        BlocProvider(
+          create: (_) => sl<TasksBloc>()
+            ..add(const TasksSubscriptionRequested())
+            ..add(const TasksDependenciesSubscriptionRequested()),
+        ),
       ],
       child: MaterialApp(
         title: 'VaultTask',

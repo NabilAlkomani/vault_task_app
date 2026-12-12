@@ -10,6 +10,7 @@ class CreateTaskParams extends Equatable {
   final String title;
   final String? description;
   final String? projectId;
+  final String? parentTaskId;
   final TaskPriority priority;
   final DateTime? dueDate;
   final int? estimatedMinutes;
@@ -18,6 +19,7 @@ class CreateTaskParams extends Equatable {
     required this.title,
     this.description,
     this.projectId,
+    this.parentTaskId,
     this.priority = TaskPriority.medium,
     this.dueDate,
     this.estimatedMinutes,
@@ -28,6 +30,7 @@ class CreateTaskParams extends Equatable {
     title,
     description,
     projectId,
+    parentTaskId,
     priority,
     dueDate,
     estimatedMinutes,
@@ -49,11 +52,18 @@ class CreateTaskUseCase implements UseCase<Unit, CreateTaskParams> {
       );
     }
 
+    if (params.estimatedMinutes != null && params.estimatedMinutes! <= 0) {
+      return const Left(
+        ValidationFailure('المدة المحددة يجب أن تكون أكبر من صفر'),
+      );
+    }
+
     final now = DateTime.now();
     final trimmedDesc = params.description?.trim();
     final task = TaskEntity(
       id: _uuid.v4(),
       projectId: params.projectId,
+      parentTaskId: params.parentTaskId,
       title: trimmedTitle,
       description: (trimmedDesc == null || trimmedDesc.isEmpty)
           ? null
