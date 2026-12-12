@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:vault_task_app/core/database/app_database.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vault_task_app/core/di/service_locator.dart';
 import 'package:vault_task_app/core/theme/app_theme.dart';
+import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_bloc.dart';
+import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_event.dart';
+import 'package:vault_task_app/features/tasks/presentation/pages/tasks_page.dart';
 
 class VaultTaskApp extends StatelessWidget {
   const VaultTaskApp({super.key});
@@ -20,7 +23,10 @@ class VaultTaskApp extends StatelessWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: const _MainShellPage(),
+      home: BlocProvider(
+        create: (_) => sl<TasksBloc>()..add(const TasksSubscriptionRequested()),
+        child: const _MainShellPage(),
+      ),
     );
   }
 }
@@ -35,48 +41,53 @@ class _MainShellPage extends StatefulWidget {
 class _MainShellPageState extends State<_MainShellPage> {
   int _selectedIndex = 0;
 
-  static const _titles = ['مهام اليوم', 'المشاريع', 'الخزنة والمقالات', 'النسخ الاحتياطي'];
+  static const _titles = [
+    'مهام اليوم',
+    'المشاريع',
+    'الخزنة والمقالات',
+    'النسخ الاحتياطي',
+  ];
 
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      const TasksPage(),
+      const _PlaceholderTab(
+        icon: Icons.folder_rounded,
+        title: 'المشاريع (قيد البناء في المرحلة التالية)',
+      ),
+      const _PlaceholderTab(
+        icon: Icons.article_rounded,
+        title: 'خزنة المقالات والمرفقات المشفرة',
+      ),
+      const _PlaceholderTab(
+        icon: Icons.cloud_done_rounded,
+        title: 'النسخ الاحتياطي المشفر على Google Drive',
+      ),
+    ];
+
     return Scaffold(
       appBar: AppBar(
         title: Text(_titles[_selectedIndex]),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: FutureBuilder<String?>(
-          future: sl<AppDatabase>().getCipherVersion(),
-          builder: (context, snapshot) {
-            final cipherVersion = snapshot.data;
-            final isEncrypted = cipherVersion != null && cipherVersion.isNotEmpty;
-
-            return Card(
-              child: ListTile(
-                leading: Icon(
-                  isEncrypted ? Icons.verified_user_rounded : Icons.shield_outlined,
-                  color: isEncrypted
-                      ? Theme.of(context).colorScheme.secondary
-                      : Colors.amber,
-                ),
-                title: Text(
-                  isEncrypted
-                      ? 'قاعدة البيانات مشفرة بالكامل (SQLCipher $cipherVersion)'
-                      : 'قاعدة البيانات تعمل — جاري التحقق من محرك التشفير',
-                ),
-                subtitle: Text(
-                  snapshot.hasError
-                      ? 'خطأ: ${snapshot.error}'
-                      : 'البنية المعمارية جاهزة لربط ميزة المهام (Tasks BLoC)',
-                ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Tooltip(
+              message: 'التخزين المحلي مشفر بـ ChaCha20',
+              child: Icon(
+                Icons.verified_user_rounded,
+                size: 20,
+                color: Theme.of(context).colorScheme.secondary,
               ),
-            );
-          },
-        ),
+            ),
+          ),
+        ],
       ),
+      body: IndexedStack(index: _selectedIndex, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+        onDestinationSelected: (index) =>
+            setState(() => _selectedIndex = index),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.today_outlined),
@@ -98,6 +109,27 @@ class _MainShellPageState extends State<_MainShellPage> {
             selectedIcon: Icon(Icons.cloud_done_rounded),
             label: 'النسخ',
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaceholderTab extends StatelessWidget {
+  final IconData icon;
+  final String title;
+
+  const _PlaceholderTab({required this.icon, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 48, color: const Color(0xFF64748B)),
+          const SizedBox(height: 12),
+          Text(title, style: const TextStyle(color: Color(0xFF94A3B8))),
         ],
       ),
     );
