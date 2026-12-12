@@ -3,6 +3,14 @@ import 'package:get_it/get_it.dart';
 import 'package:uuid/uuid.dart';
 import 'package:vault_task_app/core/database/app_database.dart';
 import 'package:vault_task_app/core/security/encryption_key_service.dart';
+import 'package:vault_task_app/features/tasks/data/datasources/task_local_datasource.dart';
+import 'package:vault_task_app/features/tasks/data/repositories/task_repository_impl.dart';
+import 'package:vault_task_app/features/tasks/domain/repositories/task_repository.dart';
+import 'package:vault_task_app/features/tasks/domain/usecases/create_task.dart';
+import 'package:vault_task_app/features/tasks/domain/usecases/delete_task.dart';
+import 'package:vault_task_app/features/tasks/domain/usecases/toggle_task_status.dart';
+import 'package:vault_task_app/features/tasks/domain/usecases/watch_tasks.dart';
+import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_bloc.dart';
 
 final sl = GetIt.instance;
 
@@ -22,5 +30,21 @@ Future<void> initDependencies() async {
     AppDatabase.encrypted(encryptionKey: dbKey),
   );
 
-  // 3. Features (Tasks, Notes, Backup) - سيتم تسجيلها هنا في الخطوة القادمة
+  // 3. Feature: Tasks
+  sl.registerLazySingleton<TaskLocalDataSource>(
+    () => TaskLocalDataSourceImpl(sl()),
+  );
+  sl.registerLazySingleton<TaskRepository>(() => TaskRepositoryImpl(sl()));
+  sl.registerLazySingleton(() => WatchTasksUseCase(sl()));
+  sl.registerLazySingleton(() => CreateTaskUseCase(sl(), sl()));
+  sl.registerLazySingleton(() => ToggleTaskStatusUseCase(sl()));
+  sl.registerLazySingleton(() => DeleteTaskUseCase(sl()));
+  sl.registerFactory(
+    () => TasksBloc(
+      watchTasks: sl(),
+      createTask: sl(),
+      toggleTaskStatus: sl(),
+      deleteTask: sl(),
+    ),
+  );
 }
