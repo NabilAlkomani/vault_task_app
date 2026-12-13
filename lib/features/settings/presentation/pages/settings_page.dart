@@ -5,6 +5,7 @@ import 'package:vault_task_app/core/utils/date_time_formatter.dart';
 import 'package:vault_task_app/features/settings/presentation/bloc/notifications_cubit.dart';
 import 'package:vault_task_app/features/settings/presentation/bloc/theme_cubit.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_bloc.dart';
+import 'package:vault_task_app/features/backup/presentation/pages/backup_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -291,16 +292,14 @@ class SettingsPage extends StatelessWidget {
                   leading: const Icon(Icons.backup_outlined),
                   title: const Text('النسخ الاحتياطي والاستعادة'),
                   subtitle: Text(
-                    'تصدير واستعادة ومشاركة النسخة + Google Drive (المرحلة القادمة)',
+                    'تصدير ومشاركة النسخة محلياً أو حفظها على Google Drive',
                     style: TextStyle(fontSize: 12, color: mutedColor),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'سيتم تفعيل النسخ الاحتياطي في المرحلة القادمة مباشرة',
-                        ),
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const BackupPage(),
                       ),
                     );
                   },

@@ -36,6 +36,10 @@ import 'package:vault_task_app/features/vault/presentation/bloc/attachments_cubi
 import 'package:vault_task_app/features/vault/presentation/bloc/search_cubit.dart';
 import 'package:vault_task_app/features/vault/presentation/bloc/vault_bloc.dart';
 import 'package:vault_task_app/core/stats/lifetime_stats_service.dart';
+import 'package:vault_task_app/core/security/backup_crypto_service.dart';
+import 'package:vault_task_app/features/backup/data/services/google_drive_backup_service.dart';
+import 'package:vault_task_app/features/backup/data/services/local_backup_service.dart';
+import 'package:vault_task_app/features/backup/presentation/bloc/backup_cubit.dart';
 
 final sl = GetIt.instance;
 
@@ -153,4 +157,21 @@ Future<void> initDependencies() async {
       deleteAttachment: sl(),
     ),
   );
+  // 7. Feature: Backup & Cloud Sync
+  sl.registerLazySingleton<BackupCryptoService>(
+    () => const BackupCryptoService(),
+  );
+  sl.registerLazySingleton<LocalBackupService>(
+    () => LocalBackupService(
+      db: sl(),
+      fileEncryption: sl(),
+      crypto: sl(),
+      lifetimeStats: sl(),
+      prefs: sl(),
+    ),
+  );
+  sl.registerLazySingleton<GoogleDriveBackupService>(
+    () => GoogleDriveBackupService(),
+  );
+  sl.registerFactory(() => BackupCubit(localBackup: sl(), driveBackup: sl()));
 }
