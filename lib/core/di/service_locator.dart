@@ -35,6 +35,7 @@ import 'package:vault_task_app/features/vault/domain/usecases/search_vault.dart'
 import 'package:vault_task_app/features/vault/presentation/bloc/attachments_cubit.dart';
 import 'package:vault_task_app/features/vault/presentation/bloc/search_cubit.dart';
 import 'package:vault_task_app/features/vault/presentation/bloc/vault_bloc.dart';
+import 'package:vault_task_app/core/stats/lifetime_stats_service.dart';
 
 final sl = GetIt.instance;
 
@@ -53,7 +54,7 @@ Future<void> initDependencies() async {
 
   // 2. Settings & Notifications
   sl.registerLazySingleton<ThemeCubit>(() => ThemeCubit(sl()));
-
+  sl.registerSingleton<LifetimeStatsService>(LifetimeStatsService(sl()));
   final notificationService = NotificationService(sl());
   await notificationService.init();
   sl.registerSingleton<NotificationService>(notificationService);
@@ -97,6 +98,7 @@ Future<void> initDependencies() async {
       removeDependency: sl(),
       logFocusSession: sl(),
       notificationService: sl(),
+      lifetimeStats: sl(),
     ),
   );
 

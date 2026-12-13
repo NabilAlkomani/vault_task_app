@@ -18,6 +18,7 @@ import 'package:vault_task_app/features/vault/presentation/bloc/vault_event.dart
 import 'package:vault_task_app/features/vault/presentation/pages/vault_page.dart';
 import 'package:vault_task_app/features/vault/presentation/pages/vault_search_page.dart';
 import 'package:vault_task_app/features/settings/presentation/bloc/notifications_cubit.dart';
+import 'package:vault_task_app/core/notifications/notification_service.dart';
 
 class VaultTaskApp extends StatelessWidget {
   const VaultTaskApp({super.key});
@@ -77,6 +78,14 @@ class _MainShellPageState extends State<_MainShellPage> {
   int _selectedIndex = 0;
 
   static const _titles = ['المهام', 'المشاريع', 'المقالات', 'الإحصائيات'];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      sl<NotificationService>().requestPermissions();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

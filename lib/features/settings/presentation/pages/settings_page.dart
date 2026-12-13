@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:vault_task_app/core/notifications/notification_service.dart';
 import 'package:vault_task_app/core/utils/date_time_formatter.dart';
 import 'package:vault_task_app/features/settings/presentation/bloc/notifications_cubit.dart';
 import 'package:vault_task_app/features/settings/presentation/bloc/theme_cubit.dart';
@@ -7,6 +8,97 @@ import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_bloc.dart'
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
+
+  static const List<(int, String, String)> _preReminderOptions = [
+    (
+      NotificationService.preReminderAuto,
+      'تلقائي (حسب مدة المهمة)',
+      '15د / 20د / ساعة / ساعتين تلقائياً حسب مدة المهمة',
+    ),
+    (
+      NotificationService.preReminderOff,
+      'معطّل',
+      'التنبيه عند حلول موعد المهمة فقط',
+    ),
+    (10, 'قبل 10 دقائق', 'تنبيه ثابت قبل الموعد بـ 10 دقائق'),
+    (15, 'قبل 15 دقيقة', 'تنبيه ثابت قبل الموعد بـ 15 دقيقة'),
+    (20, 'قبل 20 دقيقة', 'تنبيه ثابت قبل الموعد بـ 20 دقيقة'),
+    (30, 'قبل 30 دقيقة', 'تنبيه ثابت قبل الموعد بنصف ساعة'),
+    (60, 'قبل ساعة', 'تنبيه ثابت قبل الموعد بساعة كاملة'),
+    (120, 'قبل ساعتين', 'تنبيه ثابت قبل الموعد بساعتين'),
+  ];
+
+  String _preReminderLabel(int value) {
+    for (final option in _preReminderOptions) {
+      if (option.$1 == value) return option.$2;
+    }
+    return 'قبل $value دقيقة';
+  }
+
+  Future<void> _pickPreReminder(BuildContext context, int currentValue) async {
+    final cubit = context.read<NotificationsCubit>();
+    final tasks = context.read<TasksBloc>().state.tasks;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 20, 20, 8),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    'التنبيه المبكر قبل موعد المهمة',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: _preReminderOptions.length,
+                  itemBuilder: (_, index) {
+                    final (value, title, subtitle) = _preReminderOptions[index];
+                    final isSelected = value == currentValue;
+                    return ListTile(
+                      leading: Icon(
+                        isSelected
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_unchecked_rounded,
+                        color: isSelected
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      title: Text(title),
+                      subtitle: Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      onTap: () {
+                        cubit.updatePreReminderMinutes(value, tasks);
+                        Navigator.of(sheetContext).pop();
+                      },
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   Future<void> _pickDailyTime(
     BuildContext context,
@@ -92,7 +184,7 @@ class SettingsPage extends StatelessWidget {
                   secondary: const Icon(Icons.alarm_rounded),
                   title: const Text('تنبيهات مواعيد المهام'),
                   subtitle: Text(
-                    'إشعار تلقائي عند حلول موعد أي مهمة (عامة أو ضمن مشروع)',
+                    'إشعار تلقائي عند حلول موعد أي مهمة عامة أو ضمن مشروع',
                     style: TextStyle(fontSize: 12, color: mutedColor),
                   ),
                   value: notifState.taskRemindersEnabled,
@@ -100,6 +192,26 @@ class SettingsPage extends StatelessWidget {
                       .read<NotificationsCubit>()
                       .toggleTaskReminders(val, tasksState.tasks),
                 ),
+                if (notifState.taskRemindersEnabled) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.upcoming_outlined),
+                    title: const Text('التنبيه المبكر قبل الموعد'),
+                    subtitle: Text(
+                      _preReminderLabel(notifState.preReminderMinutes),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _pickPreReminder(
+                      context,
+                      notifState.preReminderMinutes,
+                    ),
+                  ),
+                ],
                 const Divider(height: 1),
                 SwitchListTile(
                   secondary: const Icon(Icons.notifications_active_outlined),
@@ -142,6 +254,30 @@ class SettingsPage extends StatelessWidget {
                   onTap: () => context
                       .read<NotificationsCubit>()
                       .sendTestNotification(remainingCount),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.timer_outlined),
+                  title: const Text('اختبار إشعار مجدول بعد 15 ثانية'),
+                  subtitle: Text(
+                    'يتحقق من إذن المنبّه الدقيق وعدد التنبيهات المجدولة',
+                    style: TextStyle(fontSize: 12, color: mutedColor),
+                  ),
+                  onTap: () async {
+                    final cubit = context.read<NotificationsCubit>();
+                    final messenger = ScaffoldMessenger.of(context);
+                    await cubit.scheduleTestIn15Seconds();
+                    final diag = await cubit.getDiagnostics();
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'سيصل الإشعار خلال 15 ثانية • '
+                          'المنبّه الدقيق: ${diag.exactAlarmsEnabled ? "مفعّل" : "معطّل"} • '
+                          'المجدولة حالياً: ${diag.pendingCount}',
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
