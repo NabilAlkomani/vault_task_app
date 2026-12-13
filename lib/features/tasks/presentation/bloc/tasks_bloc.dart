@@ -15,6 +15,7 @@ import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_state.dart
 import 'dart:async';
 
 import 'package:vault_task_app/core/notifications/notification_service.dart';
+import 'package:vault_task_app/core/stats/lifetime_stats_service.dart';
 
 class TasksBloc extends Bloc<TasksEvent, TasksState> {
   final WatchTasksUseCase _watchTasks;
@@ -27,6 +28,7 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
   final RemoveTaskDependencyUseCase _removeDependency;
   final LogFocusSessionUseCase _logFocusSession;
   final NotificationService _notificationService;
+  final LifetimeStatsService _lifetimeStats;
 
   TasksBloc({
     required this._watchTasks,
@@ -39,6 +41,7 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     required this._removeDependency,
     required this._logFocusSession,
     required this._notificationService,
+    required this._lifetimeStats,
   }) : super(const TasksState()) {
     on<TasksSubscriptionRequested>(_onSubscriptionRequested);
     on<TasksDependenciesSubscriptionRequested>(
@@ -68,6 +71,19 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
           errorMessage: failure.message,
         ),
         (tasks) {
+          final rootCompleted = tasks
+              .where((t) => t.parentTaskId == null && t.isCompleted)
+              .length;
+          final totalFocus = tasks.fold<int>(
+            0,
+            (sum, t) => sum + t.actualMinutes,
+          );
+          unawaited(
+            _lifetimeStats.initializeIfNeeded(
+              currentCompletedTasks: rootCompleted,
+              currentFocusMinutes: totalFocus,
+            ),
+          );
           unawaited(_notificationService.syncTasks(tasks));
           return state.copyWith(
             status: TasksStatus.loaded,
@@ -138,13 +154,25 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
       return;
     }
 
+    final existingTask = state.taskById(event.taskId);
     final result = await _toggleTaskStatus(
       ToggleTaskStatusParams(taskId: event.taskId, isDone: event.isDone),
     );
 
     result.fold(
       (failure) => emit(state.copyWith(errorMessage: failure.message)),
-      (_) => emit(state.copyWith(clearError: true)),
+      (_) {
+        if (existingTask != null &&
+            !existingTask.isSubtask &&
+            existingTask.isCompleted != event.isDone) {
+          if (event.isDone) {
+            unawaited(_lifetimeStats.incrementCompletedTasks());
+          } else {
+            unawaited(_lifetimeStats.decrementCompletedTasks());
+          }
+        }
+        emit(state.copyWith(clearError: true));
+      },
     );
   }
 
@@ -214,7 +242,11 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
 
     result.fold(
       (failure) => emit(state.copyWith(errorMessage: failure.message)),
-      (_) => emit(state.copyWith(clearError: true)),
+      (_) {
+        final addedMinutes = (event.durationSeconds / 60).ceil().clamp(1, 1440);
+        unawaited(_lifetimeStats.addFocusMinutes(addedMinutes));
+        emit(state.copyWith(clearError: true));
+      },
     );
   }
 }

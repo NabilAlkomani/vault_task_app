@@ -98,42 +98,12 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
   }
 
   Future<void> _pickCustomDuration() async {
-    final controller = TextEditingController(
-      text: _estimatedMinutes?.toString() ?? '',
-    );
     final minutes = await showDialog<int>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('مدة مخصصة (بالدقائق)'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            hintText: 'مثلاً: 20 أو 90',
-            suffixText: 'دقيقة',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final value = int.tryParse(controller.text.trim());
-              if (value != null && value > 0) {
-                Navigator.of(dialogContext).pop(value);
-              }
-            },
-            child: const Text('تعيين'),
-          ),
-        ],
-      ),
+      builder: (_) => _CustomDurationDialog(initialMinutes: _estimatedMinutes),
     );
-    controller.dispose();
 
-    if (minutes != null) {
+    if (minutes != null && mounted) {
       setState(() => _estimatedMinutes = minutes);
     }
   }
@@ -356,6 +326,65 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CustomDurationDialog extends StatefulWidget {
+  final int? initialMinutes;
+
+  const _CustomDurationDialog({this.initialMinutes});
+
+  @override
+  State<_CustomDurationDialog> createState() => _CustomDurationDialogState();
+}
+
+class _CustomDurationDialogState extends State<_CustomDurationDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(
+      text: widget.initialMinutes?.toString() ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _confirm() {
+    final value = int.tryParse(_controller.text.trim());
+    if (value != null && value > 0) {
+      Navigator.of(context).pop(value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('مدة مخصصة (بالدقائق)'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _confirm(),
+        decoration: const InputDecoration(
+          hintText: 'مثلاً: 20 أو 90',
+          suffixText: 'دقيقة',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(onPressed: _confirm, child: const Text('تعيين')),
+      ],
     );
   }
 }
