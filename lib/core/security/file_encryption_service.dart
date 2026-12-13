@@ -105,4 +105,54 @@ class FileEncryptionService {
       await file.delete();
     }
   }
+
+  Future<EncryptedFileResult> encryptBytes({
+    required Uint8List plainBytes,
+    required String attachmentId,
+  }) async {
+    final vaultDir = await _getVaultDirectory();
+    final destPath = p.join(vaultDir.path, '$attachmentId.enc');
+    final keyCopy = Uint8List.fromList(_masterKeyBytes);
+    final bytesCopy = Uint8List.fromList(plainBytes);
+
+    return Isolate.run(() async {
+      final digest = crypto_hash.sha256.convert(bytesCopy).toString();
+
+      final algorithm = AesGcm.with256bits();
+      final secretKey = SecretKey(keyCopy);
+      final nonce = algorithm.newNonce();
+
+      final secretBox = await algorithm.encrypt(
+        bytesCopy,
+        secretKey: secretKey,
+        nonce: nonce,
+      );
+
+      await File(destPath).writeAsBytes(secretBox.concatenation(), flush: true);
+
+      final ivHex = nonce
+          .map((b) => b.toRadixString(16).padLeft(2, '0'))
+          .join();
+
+      return EncryptedFileResult(
+        encryptedPath: destPath,
+        encryptionIvHex: ivHex,
+        sha256Hash: digest,
+        sizeBytes: bytesCopy.length,
+      );
+    });
+  }
+
+  Future<void> deleteFilesNotIn(Set<String> activePaths) async {
+    final vaultDir = await _getVaultDirectory();
+    if (!await vaultDir.exists()) return;
+
+    await for (final entity in vaultDir.list()) {
+      if (entity is File && !activePaths.contains(entity.path)) {
+        try {
+          await entity.delete();
+        } catch (_) {}
+      }
+    }
+  }
 }

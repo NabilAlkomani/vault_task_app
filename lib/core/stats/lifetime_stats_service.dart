@@ -61,4 +61,15 @@ class LifetimeStatsService extends ChangeNotifier {
     notifyListeners();
     await _prefs.setInt(_focusMinutesKey, _focusMinutes);
   }
+
+  Future<void> restoreStats({
+    required int completedTasks,
+    required int focusMinutes,
+  }) async {
+    _completedTasks = math.max(0, completedTasks);
+    _focusMinutes = math.max(0, focusMinutes);
+    notifyListeners();
+    await _prefs.setInt(_completedKey, _completedTasks);
+    await _prefs.setInt(_focusMinutesKey, _focusMinutes);
+  }
 }
