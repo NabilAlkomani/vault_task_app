@@ -60,3 +60,7 @@ android/app/google-services.json
 *.db
 *.db-journal
 *.enc
+# Release Signing Keys
+android/key.properties
+**/*.jks
+**/*.keystore

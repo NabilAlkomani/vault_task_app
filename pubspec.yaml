@@ -59,6 +59,7 @@ dependencies:
   googleapis: ^19.0.0
   http: ^1.7.0
   local_auth: ^3.0.3
+  image: ^3.3.0
 
 dev_dependencies:
   flutter_test:
@@ -74,11 +75,6 @@ dev_dependencies:
   build_runner: ^2.16.1
   bloc_test: ^10.0.1
   mocktail: ^1.0.5
-
-# For information on the generic Dart part of this file, see the
-# following page: https://dart.dev/tools/pub/pubspec
-
-# The following section is specific to Flutter packages.
 flutter:
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
