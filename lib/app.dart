@@ -19,6 +19,8 @@ import 'package:vault_task_app/features/vault/presentation/pages/vault_page.dart
 import 'package:vault_task_app/features/vault/presentation/pages/vault_search_page.dart';
 import 'package:vault_task_app/features/settings/presentation/bloc/notifications_cubit.dart';
 import 'package:vault_task_app/core/notifications/notification_service.dart';
+import 'package:vault_task_app/core/security/app_lock_service.dart';
+import 'package:vault_task_app/features/settings/presentation/widgets/app_lock_gate.dart';
 
 class VaultTaskApp extends StatelessWidget {
   const VaultTaskApp({super.key});
@@ -46,6 +48,10 @@ class VaultTaskApp extends StatelessWidget {
       child: BlocBuilder<ThemeCubit, ThemeMode>(
         builder: (context, themeMode) {
           return MaterialApp(
+            builder: (context, child) => AppLockGate(
+              lockService: sl<AppLockService>(),
+              child: child ?? const SizedBox.shrink(),
+            ),
             title: 'VaultTask',
             debugShowCheckedModeBanner: false,
             locale: const Locale('ar'),
