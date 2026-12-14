@@ -40,6 +40,7 @@ import 'package:vault_task_app/core/security/backup_crypto_service.dart';
 import 'package:vault_task_app/features/backup/data/services/google_drive_backup_service.dart';
 import 'package:vault_task_app/features/backup/data/services/local_backup_service.dart';
 import 'package:vault_task_app/features/backup/presentation/bloc/backup_cubit.dart';
+import 'package:vault_task_app/core/security/app_lock_service.dart';
 
 final sl = GetIt.instance;
 
@@ -51,6 +52,9 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<FlutterSecureStorage>(
     () => const FlutterSecureStorage(aOptions: AndroidOptions()),
   );
+  final appLockService = AppLockService(sl(), sl());
+  await appLockService.init();
+  sl.registerSingleton<AppLockService>(appLockService);
   sl.registerLazySingleton<EncryptionKeyService>(
     () => EncryptionKeyService(sl()),
   );

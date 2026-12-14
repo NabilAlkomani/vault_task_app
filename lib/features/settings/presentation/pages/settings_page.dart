@@ -6,6 +6,9 @@ import 'package:vault_task_app/features/settings/presentation/bloc/notifications
 import 'package:vault_task_app/features/settings/presentation/bloc/theme_cubit.dart';
 import 'package:vault_task_app/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:vault_task_app/features/backup/presentation/pages/backup_page.dart';
+import 'package:vault_task_app/core/di/service_locator.dart';
+import 'package:vault_task_app/core/security/app_lock_service.dart';
+import 'package:vault_task_app/features/settings/presentation/pages/app_lock_settings_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -301,6 +304,42 @@ class SettingsPage extends StatelessWidget {
                       MaterialPageRoute<void>(
                         builder: (_) => const BackupPage(),
                       ),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                ListenableBuilder(
+                  listenable: sl<AppLockService>(),
+                  builder: (context, _) {
+                    final lock = sl<AppLockService>();
+                    final statusText = !lock.isEnabled
+                        ? 'معطّل'
+                        : lock.isBiometricEnabled
+                        ? 'مفعّل • رمز مرور + بصمة'
+                        : 'مفعّل • رمز مرور';
+                    return ListTile(
+                      leading: const Icon(Icons.lock_outline_rounded),
+                      title: const Text('قفل التطبيق'),
+                      subtitle: Text(
+                        statusText,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: lock.isEnabled
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                          color: lock.isEnabled
+                              ? Theme.of(context).colorScheme.primary
+                              : mutedColor,
+                        ),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const AppLockSettingsPage(),
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
